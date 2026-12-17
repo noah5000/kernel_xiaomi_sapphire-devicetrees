@@ -75,11 +75,11 @@ compile() {
 	out=$O/${1%.dts}.$ext
 	dir=$(dirname "$src")
 	mkdir -p "$(dirname "$out")"
-	$CPP -nostdinc -I"$DTC_INCLUDE" -I"$dir" -I"$TOP/qcom" \
+	$CPP -nostdinc -I"$TOP/include" -I"$DTC_INCLUDE" -I"$dir" -I"$TOP/qcom" \
 		-I"$CAMERA_KERNEL_DIR" -undef -D__DTS__ -x assembler-with-cpp \
 		-o "$out.pre" "$src"
 	# shellcheck disable=SC2086
-	"$DTC" -q -O dtb -o "$out" -b 0 -i "$dir" -i "$DTC_INCLUDE" $DTC_FLAGS "$out.pre"
+	"$DTC" -q -O dtb -o "$out" -b 0 -i "$dir" -i "$TOP/include" -i "$DTC_INCLUDE" $DTC_FLAGS "$out.pre"
 	rm -f "$out.pre"
 }
 
