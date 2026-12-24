@@ -102,7 +102,15 @@ display/khaje-sde.dts
 bt/khaje-bt.dts
 camera/sapphire-camera-sensor.dts
 audio/sapphire-audio-overlay.dts
-display/sapphire-sde-display-overlay.dts"
+display/sapphire-sde-display-overlay.dts
+qcom/devon-evt-overlay.dts
+qcom/devon-dvt2-overlay.dts
+qcom/devon-pvt-overlay.dts
+camera/devon-camera-sensor.dts
+audio/devon-audio-overlay.dts
+display/devon-sde-display-evt-overlay.dts
+display/devon-sde-display-dvt2-overlay.dts
+display/devon-sde-display-pvt-overlay.dts"
 for s in $SOURCES; do compile "$s"; done
 if [ -d "$TOP/reference" ]; then
 	for s in "$TOP"/reference/*.dts "$TOP"/reference/parts/*.dts; do
@@ -162,6 +170,16 @@ for b in sapphire sapphiren; do
 		$SAPPHIRE_TECHPACKS >/dev/null 2>&1
 done
 
+# devon (Moto G32): kernel board overlay + camera, audio and variant display
+# techpacks, one dtbo per board-id (evt 0xA000, dvt2 0xB200, pvt 0xC000).
+DEVON_TECHPACKS_COMMON="$O/camera/devon-camera-sensor.dtbo \
+ $O/audio/devon-audio-overlay.dtbo"
+for v in evt dvt2 pvt; do
+	# shellcheck disable=SC2086
+	"$FDTOVERLAYMERGE" -i "$O/qcom/devon-${v}-overlay.dtbo" -o "$M/devon-$v.dtbo" \
+		$DEVON_TECHPACKS_COMMON "$O/display/devon-sde-display-${v}-overlay.dtbo" >/dev/null 2>&1
+done
+
 # ------------------------------------------------------------------ images
 # Entry order/composition of the stock images: reference/ENTRIES
 DTB_LIST=""
@@ -184,6 +202,12 @@ while read -r kind name tps; do
 		DTBO_LIST="$DTBO_LIST $M/$name.dtbo" ;;
 	esac
 done < <(grep -v '^#' "$TOP/reference/ENTRIES")
+# devon board overlays (Moto G32) appended after the stock reference entries
+for n in devon-evt devon-dvt2 devon-pvt; do
+	if [ -f "$M/$n.dtbo" ]; then
+		DTBO_LIST="$DTBO_LIST $M/$n.dtbo"
+	fi
+done
 # shellcheck disable=SC2086
 cat $DTB_LIST > "$OUT/dtb.img"
 # shellcheck disable=SC2086
